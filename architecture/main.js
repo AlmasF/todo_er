@@ -4,6 +4,7 @@ import { List } from './entities/List.js';
 import { LocalStorageInterface } from './entities/LocalStorageInterface.js';
 import { setupTimeOfToday } from './utils/setupTimeOfToday.js';
 import { startTimer } from './utils/startTimer.js';
+import { addOneDayToDate } from './utils/addOneDayToDate.js';
 import {
   ADD_TASK_FORM_ID,
   ADD_TASK_TEXT_FIELD_ID,
@@ -12,6 +13,7 @@ import {
   CONFIRM_DELETE_DIALOG_NO_BUTTON_ID,
   CONFIRM_DELETE_DIALOG_TASK_TEXT_PARAGRAPH_ID,
   CONFIRM_DELETE_DIALOG_YES_BUTTON_ID,
+  STORAGE_DAY_KEY,
   STORAGE_LIST_KEY,
   TASK_CONTAINER_ID,
   TASK_ELEMENT_DELETE_CLASS,
@@ -21,14 +23,25 @@ import {
   TASK_ELEMENT_SHOPIFY_BIND_CLASS,
   TASK_ELEMENT_SHOPIFY_DRAG_CLASS,
   TASK_ELEMENT_SPAN_CLASS,
+  ADD_DAY_BUTTON_ID,
+  DAYS_LIST_ID,
 } from './utils/constants.js';
 import { MainContainer } from './entities/MainContainer.js';
+import { Day } from './entities/Day.js';
+import { DaysList } from './entities/DaysList.js';
 
 const listEntity = new List();
 const listStorage = new LocalStorageInterface(STORAGE_LIST_KEY);
+
 const mainContainer = new MainContainer();
 mainContainer.mountMainTag();
 const listContainer = new HTMLContainer(TASK_CONTAINER_ID);
+
+// ------------------------- //
+const listOfDaysContainer = new HTMLContainer(DAYS_LIST_ID);
+const daysListEntity = new DaysList();
+const dayStorage = new LocalStorageInterface(STORAGE_DAY_KEY);
+// ------------------------- //
 
 const addTaskForm = document.getElementById(ADD_TASK_FORM_ID);
 const inputTextField = document.getElementById(ADD_TASK_TEXT_FIELD_ID);
@@ -46,6 +59,8 @@ const confirmDialogNoButton = document.getElementById(
 const confirmDialogTextParagraph = document.getElementById(
   CONFIRM_DELETE_DIALOG_TASK_TEXT_PARAGRAPH_ID
 );
+
+// ---------------------- //
 
 listContainer.container.addEventListener('click', (event) => {
   const taskRow = event.target.closest(`.${TASK_ELEMENT_EVENT_BIND_CLASS}`);
@@ -79,6 +94,8 @@ addTaskForm.addEventListener('submit', (e) => {
   inputTextField.value = '';
 });
 
+//--------------------------//
+
 function resetDialogState() {
   confirmDialog.setAttribute('data-id', null);
   confirmDialogTextParagraph.innerHTML = '';
@@ -104,6 +121,9 @@ confirmDialogNoButton.addEventListener('click', () => {
 // список значений снова будет пустым
 listEntity.setValues(listStorage.readFromLocalStorage() || []);
 listContainer.drawListOfTasks(listEntity.readValues());
+daysListEntity.setValues(dayStorage.readFromLocalStorage() || []);
+listOfDaysContainer.drawListOfDays(daysListEntity.readValues());
+
 setupTimeOfToday();
 startTimer();
 const containers = document.querySelectorAll(`#${TASK_CONTAINER_ID}`);
@@ -118,4 +138,12 @@ const sortable = new Sortable(containers, {
 sortable.on('sortable:stop', (event) => {
   listEntity.moveArrayItemInPlace(event?.oldIndex, event?.newIndex);
   listStorage.writeToLocalStorage(listEntity.readValues());
+});
+
+// ----------------------------------- //
+const addDayButton = document.getElementById(ADD_DAY_BUTTON_ID);
+addDayButton.addEventListener('click', () => {
+  const day = new Day(addOneDayToDate(new Date()));
+  daysListEntity.setValues([...daysListEntity.readValues(), day.readValues()]);
+  dayStorage.writeToLocalStorage(daysListEntity.readValues());
 });

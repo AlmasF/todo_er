@@ -1,4 +1,5 @@
 import {
+  ADD_DAY_BUTTON_ID,
   TASK_ELEMENT_DELETE_CLASS,
   TASK_ELEMENT_EVENT_BIND_CLASS,
   TASK_ELEMENT_INPUT_CLASS,
@@ -61,5 +62,37 @@ export class HTMLContainer {
         `
       );
     });
+  }
+
+  drawListOfDays(list) {
+    this.container.innerHTML = '';
+
+    list?.forEach((e) => {
+      this.container.insertAdjacentHTML(
+        'beforeend',
+        `
+          <div class="w-8 h-10 border-solid border border-cyan-500 rounded-lg cursor-pointer hover:scale-120" title="03.10.2026">
+          </div>
+        `
+      );
+    });
+    this.container.insertAdjacentHTML(
+      'beforeend',
+      `
+          <button
+            class="
+              w-8 h-10 border-solid border 
+              border-blue-950 rounded-lg 
+              cursor-pointer hover:scale-120 
+              flex items-center justify-center
+              text-3xl
+            " 
+            title="Добавить список на завтра"
+            id="${ADD_DAY_BUTTON_ID}"
+          >
+            +
+          </button>
+        `
+    );
   }
 }

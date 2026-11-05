@@ -8,6 +8,8 @@ import {
   CONFIRM_DELETE_DIALOG_TASK_TEXT_PARAGRAPH_ID,
   CONFIRM_DELETE_DIALOG_YES_BUTTON_ID,
   TASK_CONTAINER_ID,
+  DAYS_LIST_ID,
+  ADD_DAY_BUTTON_ID,
 } from '../utils/constants';
 
 export class MainContainer {
@@ -19,6 +21,8 @@ export class MainContainer {
     const mainTag = `
         <main class="mt-10 mx-auto max-w-4/5 md:max-w-6xl">
             <p class="cursor-pointer text-5xl">TODO-шка</p>
+            <section class="flex items-center justify-start gap-2 w-full mt-5" id=${DAYS_LIST_ID}>
+            </section>
             <h1 class="text-3xl mt-8">
                 Cегодня: <time></time>
                 <br />
