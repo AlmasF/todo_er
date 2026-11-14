@@ -141,9 +141,17 @@ sortable.on('sortable:stop', (event) => {
 });
 
 // ----------------------------------- //
-const addDayButton = document.getElementById(ADD_DAY_BUTTON_ID);
-addDayButton.addEventListener('click', () => {
-  const day = new Day(addOneDayToDate(new Date()));
-  daysListEntity.setValues([...daysListEntity.readValues(), day.readValues()]);
-  dayStorage.writeToLocalStorage(daysListEntity.readValues());
+
+const listOfDaysHTML = document.getElementById(DAYS_LIST_ID);
+
+listOfDaysHTML.addEventListener('click', (event) => {
+  if (event.target?.id === ADD_DAY_BUTTON_ID) {
+    const day = new Day(addOneDayToDate(new Date()));
+    daysListEntity.setValues([
+      ...daysListEntity.readValues(),
+      day.readValues(),
+    ]);
+    dayStorage.writeToLocalStorage(daysListEntity.readValues());
+    listOfDaysContainer.drawListOfDays(daysListEntity.readValues());
+  }
 });
