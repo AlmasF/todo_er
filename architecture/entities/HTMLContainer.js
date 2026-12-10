@@ -71,7 +71,8 @@ export class HTMLContainer {
       this.container.insertAdjacentHTML(
         'beforeend',
         `
-          <div class="w-8 h-10 border-solid border border-cyan-500 rounded-lg cursor-pointer hover:scale-120" title="03.10.2026">
+          <div class="h-10 border-solid border border-cyan-500 rounded-lg cursor-pointer hover:scale-105 flex items-center justify-center px-2" title="${new Date(e.date).toLocaleDateString()}" data-date=${JSON.stringify(e.date)}>
+            ${new Date(e.date).toLocaleDateString()}
           </div>
         `
       );
@@ -81,11 +82,12 @@ export class HTMLContainer {
       `
           <button
             class="
-              w-8 h-10 border-solid border 
+              w-10 h-10 border-solid border 
               border-blue-950 rounded-lg 
               cursor-pointer hover:scale-120 
               flex items-center justify-center
               text-3xl
+              pb-1.5 pr-0.5
             " 
             title="Добавить список на завтра"
             id="${ADD_DAY_BUTTON_ID}"

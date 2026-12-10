@@ -10,6 +10,7 @@ import {
   TASK_CONTAINER_ID,
   DAYS_LIST_ID,
   ADD_DAY_BUTTON_ID,
+  CURRENT_DAY_ID,
 } from '../utils/constants';
 
 export class MainContainer {
@@ -21,13 +22,16 @@ export class MainContainer {
     const mainTag = `
         <main class="mt-10 mx-auto max-w-4/5 md:max-w-6xl">
             <p class="cursor-pointer text-5xl">TODO-шка</p>
-            <section class="flex items-center justify-start gap-2 w-full mt-5" id=${DAYS_LIST_ID}>
+            <section class="flex items-center flex-wrap justify-start gap-2 w-full mt-5" id=${DAYS_LIST_ID}>
             </section>
             <h1 class="text-3xl mt-8">
                 Cегодня: <time></time>
                 <br />
                 На часах: <time id="clock"></time>
             </h1>
+            <h2 id=${CURRENT_DAY_ID}>
+              Выбранная дата: 
+            </h2>
 
             <section class="mt-10 flex flex-col justify-between gap-3" id=${TASK_CONTAINER_ID}></section>
 

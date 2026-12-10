@@ -25,6 +25,7 @@ import {
   TASK_ELEMENT_SPAN_CLASS,
   ADD_DAY_BUTTON_ID,
   DAYS_LIST_ID,
+  CURRENT_DAY_ID,
 } from './utils/constants.js';
 import { MainContainer } from './entities/MainContainer.js';
 import { Day } from './entities/Day.js';
@@ -85,10 +86,25 @@ listContainer.container.addEventListener('click', (event) => {
 
 addTaskForm.addEventListener('submit', (e) => {
   e.preventDefault();
+  const currentDate = document.getElementById(CURRENT_DAY_ID);
   const formData = new FormData(addTaskForm);
   const data = Object.fromEntries(formData.entries());
 
   listEntity.addTask(data.task_text, data.priority);
+  const day = daysListEntity
+    ?.readValues()
+    ?.find(
+      (d) =>
+        new Date(d.date).toLocaleDateString() ===
+        new Date(2026, 11, 13).toLocaleDateString()
+    );
+  console.log(
+    day,
+    currentDate.innerText,
+    new Date('12.12.2026'),
+    new Date(day.date)
+  );
+  // daysListEntity.setValues([...daysListEntity.readValues(), day.readValues()]);
   listStorage.writeToLocalStorage(listEntity.readValues());
   listContainer.drawListOfTasks(listEntity.readValues());
   inputTextField.value = '';
@@ -146,12 +162,24 @@ const listOfDaysHTML = document.getElementById(DAYS_LIST_ID);
 
 listOfDaysHTML.addEventListener('click', (event) => {
   if (event.target?.id === ADD_DAY_BUTTON_ID) {
-    const day = new Day(addOneDayToDate(new Date()));
+    const arrayLatestDate =
+      daysListEntity.readValues()?.[daysListEntity.readValues().length - 1]
+        ?.date;
+    const latestDate = arrayLatestDate ? new Date(arrayLatestDate) : new Date();
+    const day = new Day(addOneDayToDate(latestDate));
     daysListEntity.setValues([
       ...daysListEntity.readValues(),
       day.readValues(),
     ]);
+
     dayStorage.writeToLocalStorage(daysListEntity.readValues());
     listOfDaysContainer.drawListOfDays(daysListEntity.readValues());
+    return;
+  }
+
+  const selectedDate = event.target.dataset.date;
+  if (selectedDate) {
+    document.getElementById(CURRENT_DAY_ID).innerText =
+      `Выбранная дата: ${new Date(selectedDate).toLocaleDateString()}`;
   }
 });
