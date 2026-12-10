@@ -89,6 +89,14 @@ addTaskForm.addEventListener('submit', (e) => {
   const currentDate = document.getElementById(CURRENT_DAY_ID);
   const formData = new FormData(addTaskForm);
   const data = Object.fromEntries(formData.entries());
+  const currentDateStartIndex =
+    currentDate.innerText.search(/\d{2}\.\d{2}.\d{4}/);
+  const currentDateInDateFormat = new Date(
+    currentDate.innerText.substring(
+      currentDateStartIndex,
+      currentDateStartIndex + 10
+    )
+  );
 
   listEntity.addTask(data.task_text, data.priority);
   const day = daysListEntity
@@ -96,15 +104,13 @@ addTaskForm.addEventListener('submit', (e) => {
     ?.find(
       (d) =>
         new Date(d.date).toLocaleDateString() ===
-        new Date(2026, 11, 13).toLocaleDateString()
+        currentDateInDateFormat.toLocaleDateString()
     );
-  console.log(
-    day,
-    currentDate.innerText,
-    new Date('12.12.2026'),
-    new Date(day.date)
-  );
-  // daysListEntity.setValues([...daysListEntity.readValues(), day.readValues()]);
+  console.log(currentDateInDateFormat);
+
+  day.list = listEntity.readValues();
+
+  daysListEntity.setValues([...daysListEntity.readValues()]);
   listStorage.writeToLocalStorage(listEntity.readValues());
   listContainer.drawListOfTasks(listEntity.readValues());
   inputTextField.value = '';
