@@ -8,6 +8,7 @@ import {
   TASK_ELEMENT_SHOPIFY_DRAG_CLASS,
   TASK_ELEMENT_SPAN_CLASS,
 } from '../utils/constants';
+import { dateFromLocalKey } from '../utils/addOneDayToDate.js';
 
 export class HTMLContainer {
   /**
@@ -64,16 +65,17 @@ export class HTMLContainer {
     });
   }
 
-  drawListOfDays(list) {
-    this.container.innerHTML = '';
+  drawListOfDays(list, selectedDate) {
+    this.container.replaceChildren();
 
     list?.forEach((e) => {
+      const formattedDate = dateFromLocalKey(e.date).toLocaleDateString('ru-RU');
       this.container.insertAdjacentHTML(
         'beforeend',
         `
-          <div class="h-10 border-solid border border-cyan-500 rounded-lg cursor-pointer hover:scale-105 flex items-center justify-center px-2" title="${new Date(e.date).toLocaleDateString()}" data-date=${JSON.stringify(e.date)}>
-            ${new Date(e.date).toLocaleDateString()}
-          </div>
+          <button type="button" class="h-10 border-solid border border-cyan-500 rounded-lg cursor-pointer hover:scale-105 flex items-center justify-center px-2 ${e.date === selectedDate ? 'bg-blue-500 text-white' : ''}" aria-pressed="${e.date === selectedDate}" data-date="${e.date}">
+            ${formattedDate}
+          </button>
         `
       );
     });
@@ -81,6 +83,7 @@ export class HTMLContainer {
       'beforeend',
       `
           <button
+            type="button"
             class="
               w-10 h-10 border-solid border 
               border-blue-950 rounded-lg 
@@ -89,7 +92,9 @@ export class HTMLContainer {
               text-3xl
               pb-1.5 pr-0.5
             " 
-            title="Добавить список на завтра"
+            title="Добавить следующий день"
+            aria-label="Добавить следующий день"
+            ${list.at(-1)?.date === '9999-12-31' ? 'disabled' : ''}
             id="${ADD_DAY_BUTTON_ID}"
           >
             +

@@ -4,7 +4,11 @@ import { List } from './entities/List.js';
 import { LocalStorageInterface } from './entities/LocalStorageInterface.js';
 import { setupTimeOfToday } from './utils/setupTimeOfToday.js';
 import { startTimer } from './utils/startTimer.js';
-import { addOneDayToDate } from './utils/addOneDayToDate.js';
+import {
+  addOneDayToDate,
+  dateFromLocalKey,
+  localDateKey,
+} from './utils/addOneDayToDate.js';
 import {
   ADD_TASK_FORM_ID,
   ADD_TASK_TEXT_FIELD_ID,
@@ -26,6 +30,7 @@ import {
   ADD_DAY_BUTTON_ID,
   DAYS_LIST_ID,
   CURRENT_DAY_ID,
+  DATE_PICKER_ID,
 } from './utils/constants.js';
 import { MainContainer } from './entities/MainContainer.js';
 import { Day } from './entities/Day.js';
@@ -46,6 +51,7 @@ const dayStorage = new LocalStorageInterface(STORAGE_DAY_KEY);
 
 const addTaskForm = document.getElementById(ADD_TASK_FORM_ID);
 const inputTextField = document.getElementById(ADD_TASK_TEXT_FIELD_ID);
+const datePicker = document.getElementById(DATE_PICKER_ID);
 
 const confirmDialog = document.getElementById(CONFIRM_DELETE_DIALOG_ID);
 const confirmDialogCloseButton = document.getElementById(
@@ -61,7 +67,68 @@ const confirmDialogTextParagraph = document.getElementById(
   CONFIRM_DELETE_DIALOG_TASK_TEXT_PARAGRAPH_ID
 );
 
-// ---------------------- //
+const storedDays = dayStorage.readFromLocalStorage();
+const legacyTasks = listStorage.readFromLocalStorage();
+const days = [];
+
+for (const storedDay of storedDays) {
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(storedDay.date)
+    ? storedDay.date
+    : localDateKey(new Date(storedDay.date));
+  const existingDay = days.find((day) => day.date === date);
+  const tasks = Array.isArray(storedDay.list) ? storedDay.list : [];
+  if (existingDay) {
+    existingDay.list.push(...tasks);
+  } else {
+    days.push({ date, list: tasks });
+  }
+}
+
+let selectedDate = localDateKey(new Date());
+let today = days.find((day) => day.date === selectedDate);
+if (!today) {
+  today = new Day(selectedDate).readValues();
+  days.push(today);
+}
+for (const task of legacyTasks) {
+  if (!today.list.some((existingTask) => existingTask.id === task.id)) {
+    today.list.push(task);
+  }
+}
+let migrateLegacyTasks = legacyTasks.length > 0;
+days.sort((a, b) => a.date.localeCompare(b.date));
+daysListEntity.setValues(days);
+
+function saveDays() {
+  if (!dayStorage.writeToLocalStorage(daysListEntity.readValues())) {
+    alert('Не удалось сохранить задачи. Проверьте доступность хранилища браузера.');
+    return;
+  }
+  if (migrateLegacyTasks) {
+    listStorage.clear();
+    migrateLegacyTasks = false;
+  }
+}
+
+function selectDay(date) {
+  let day = daysListEntity.readValues().find((item) => item.date === date);
+  if (!day) {
+    day = new Day(date).readValues();
+    daysListEntity.readValues().push(day);
+    daysListEntity.readValues().sort((a, b) => a.date.localeCompare(b.date));
+    saveDays();
+  }
+  selectedDate = date;
+  listEntity.setValues(day.list);
+  datePicker.value = date;
+  document.getElementById(CURRENT_DAY_ID).innerText =
+    `Выбранная дата: ${dateFromLocalKey(date).toLocaleDateString('ru-RU')}`;
+  listOfDaysContainer.drawListOfDays(daysListEntity.readValues(), selectedDate);
+  listContainer.drawListOfTasks(listEntity.readValues());
+}
+
+saveDays();
+selectDay(selectedDate);
 
 listContainer.container.addEventListener('click', (event) => {
   const taskRow = event.target.closest(`.${TASK_ELEMENT_EVENT_BIND_CLASS}`);
@@ -72,7 +139,7 @@ listContainer.container.addEventListener('click', (event) => {
     event.target.classList.contains(TASK_ELEMENT_SPAN_CLASS)
   ) {
     listEntity.toggleTask(taskId);
-    listStorage.writeToLocalStorage(listEntity.readValues());
+    saveDays();
     listContainer.drawListOfTasks(listEntity.readValues());
   } else if (event.target.classList.contains(TASK_ELEMENT_DELETE_CLASS)) {
     const taskText = taskRow.children?.[0]?.children?.[1]?.innerText;
@@ -86,32 +153,11 @@ listContainer.container.addEventListener('click', (event) => {
 
 addTaskForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  const currentDate = document.getElementById(CURRENT_DAY_ID);
   const formData = new FormData(addTaskForm);
   const data = Object.fromEntries(formData.entries());
-  const currentDateStartIndex =
-    currentDate.innerText.search(/\d{2}\.\d{2}.\d{4}/);
-  const currentDateInDateFormat = new Date(
-    currentDate.innerText.substring(
-      currentDateStartIndex,
-      currentDateStartIndex + 10
-    )
-  );
 
   listEntity.addTask(data.task_text, data.priority);
-  const day = daysListEntity
-    ?.readValues()
-    ?.find(
-      (d) =>
-        new Date(d.date).toLocaleDateString() ===
-        currentDateInDateFormat.toLocaleDateString()
-    );
-  console.log(currentDateInDateFormat);
-
-  day.list = listEntity.readValues();
-
-  daysListEntity.setValues([...daysListEntity.readValues()]);
-  listStorage.writeToLocalStorage(listEntity.readValues());
+  saveDays();
   listContainer.drawListOfTasks(listEntity.readValues());
   inputTextField.value = '';
 });
@@ -129,7 +175,7 @@ confirmDialogCloseButton.addEventListener('click', () => {
 confirmDialogYesButton.addEventListener('click', () => {
   const taskId = confirmDialog?.dataset.id;
   listEntity.deleteTaskById(taskId);
-  listStorage.writeToLocalStorage(listEntity.readValues());
+  saveDays();
   listContainer.drawListOfTasks(listEntity.readValues());
   resetDialogState();
   confirmDialog.close();
@@ -138,13 +184,6 @@ confirmDialogNoButton.addEventListener('click', () => {
   resetDialogState();
   confirmDialog.close();
 });
-
-// Важно возвращать пустой массив иначе, потому что можно просто пропустить этот момент и все сломается
-// список значений снова будет пустым
-listEntity.setValues(listStorage.readFromLocalStorage() || []);
-listContainer.drawListOfTasks(listEntity.readValues());
-daysListEntity.setValues(dayStorage.readFromLocalStorage() || []);
-listOfDaysContainer.drawListOfDays(daysListEntity.readValues());
 
 setupTimeOfToday();
 startTimer();
@@ -159,7 +198,7 @@ const sortable = new Sortable(containers, {
 
 sortable.on('sortable:stop', (event) => {
   listEntity.moveArrayItemInPlace(event?.oldIndex, event?.newIndex);
-  listStorage.writeToLocalStorage(listEntity.readValues());
+  saveDays();
 });
 
 // ----------------------------------- //
@@ -168,24 +207,19 @@ const listOfDaysHTML = document.getElementById(DAYS_LIST_ID);
 
 listOfDaysHTML.addEventListener('click', (event) => {
   if (event.target?.id === ADD_DAY_BUTTON_ID) {
-    const arrayLatestDate =
-      daysListEntity.readValues()?.[daysListEntity.readValues().length - 1]
-        ?.date;
-    const latestDate = arrayLatestDate ? new Date(arrayLatestDate) : new Date();
-    const day = new Day(addOneDayToDate(latestDate));
-    daysListEntity.setValues([
-      ...daysListEntity.readValues(),
-      day.readValues(),
-    ]);
-
-    dayStorage.writeToLocalStorage(daysListEntity.readValues());
-    listOfDaysContainer.drawListOfDays(daysListEntity.readValues());
+    const latestDate = daysListEntity.readValues().at(-1).date;
+    selectDay(localDateKey(addOneDayToDate(dateFromLocalKey(latestDate))));
     return;
   }
 
   const selectedDate = event.target.dataset.date;
   if (selectedDate) {
-    document.getElementById(CURRENT_DAY_ID).innerText =
-      `Выбранная дата: ${new Date(selectedDate).toLocaleDateString()}`;
+    selectDay(selectedDate);
+  }
+});
+
+datePicker.addEventListener('change', () => {
+  if (datePicker.value && datePicker.checkValidity()) {
+    selectDay(datePicker.value);
   }
 });

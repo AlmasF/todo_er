@@ -10,6 +10,6 @@ export class Day {
   }
 
   readValues() {
-    return { list: this.#list, date: this.#date };
+    return { list: this.#list.readValues(), date: this.#date };
   }
 }

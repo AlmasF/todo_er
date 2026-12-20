@@ -7,20 +7,20 @@ export class LocalStorageInterface {
 
   /**
    * Безопасно сохраняет объект в локальное хранилище.
-   * Если память переполнена, очищает ключ.
+   * При ошибке сохраняет предыдущие данные.
    * @param {object|array} obj Данные для сохранения
    */
   writeToLocalStorage(obj) {
     try {
       const stringified = JSON.stringify(obj); // Исправлено: убран второй аргумент
       localStorage.setItem(this.#key, stringified);
+      return true;
     } catch (error) {
       console.error(
         `Ошибка записи в LocalStorage по ключу "${this.#key}":`,
         error
       );
-      // Если не удалось записать (например, превышен лимит), очищаем битые данные
-      this.clear();
+      return false;
     }
   }
 

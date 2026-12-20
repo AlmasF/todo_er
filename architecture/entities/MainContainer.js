@@ -9,8 +9,8 @@ import {
   CONFIRM_DELETE_DIALOG_YES_BUTTON_ID,
   TASK_CONTAINER_ID,
   DAYS_LIST_ID,
-  ADD_DAY_BUTTON_ID,
   CURRENT_DAY_ID,
+  DATE_PICKER_ID,
 } from '../utils/constants';
 
 export class MainContainer {
@@ -24,6 +24,10 @@ export class MainContainer {
             <p class="cursor-pointer text-5xl">TODO-шка</p>
             <section class="flex items-center flex-wrap justify-start gap-2 w-full mt-5" id=${DAYS_LIST_ID}>
             </section>
+            <label class="inline-flex items-center gap-2 mt-4" for="${DATE_PICKER_ID}">
+                Выбрать дату
+                <input class="border border-solid rounded-lg p-2" id="${DATE_PICKER_ID}" type="date" min="0100-01-01" max="9999-12-31" />
+            </label>
             <h1 class="text-3xl mt-8">
                 Cегодня: <time></time>
                 <br />
@@ -37,7 +41,7 @@ export class MainContainer {
 
             <section>
                 <form class="flex flex-col" id=${ADD_TASK_FORM_ID}>
-                    <label class="text-2xl mt-10" for=${ADD_TASK_TEXT_FIELD_ID}>Добавить задачу на сегодня</label>
+                    <label class="text-2xl mt-10" for=${ADD_TASK_TEXT_FIELD_ID}>Добавить задачу на выбранную дату</label>
                     <textarea
                         id=${ADD_TASK_TEXT_FIELD_ID}
                         type="text"
